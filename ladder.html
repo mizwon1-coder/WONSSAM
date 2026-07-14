@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON LADDER ARCADE</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbit&family=Rajdhani:wght@600;700&display=swap');
+
+  /* 전체 초기화 및 글로벌 설정 */
+  * { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0;
+  }
+  /* 게임 보드 */
+  #game-board {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 10px;
+    position: relative;
+    overflow-x: auto; /* 👉 이 속성을 추가하면 모바일에서 가로 스크롤이 생겨 잘리지 않습니다! */
+  }
+  body {
+    /* 어두운 사이버펑크 느낌의 배경 */
+    background: radial-gradient(circle at center, #1b113a 0%, #0a0616 100%);
+    color: #fff;
+    font-family: 'Orbit', 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    overflow-x: hidden;
+  }
+
+  /* 네온 텍스트 효과 */
+  h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 3rem;
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+    text-shadow: 
+      0 0 5px #fff, 
+      0 0 10px #fff, 
+      0 0 20px #e100ff, 
+      0 0 40px #e100ff, 
+      0 0 80px #e100ff;
+    margin-bottom: 30px;
+    letter-spacing: 2px;
+  }
+
+  /* 글래스모피즘 메인 패널 */
+  .container {
+    width: 100%;
+    max-width: 900px;
+    background: rgba(20, 15, 40, 0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 24px; 
+    box-shadow: 0 0 40px rgba(225, 0, 255, 0.2), inset 0 0 20px rgba(255,255,255,0.05);
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    transition: all 0.4s ease;
+  }
+
+  /* 섹션 제목 */
+  h3 {
+    color: #00e5ff;
+    text-align: center;
+    font-size: 1.2rem;
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+    margin-bottom: 15px;
+  }
+
+  /* 입력 패널 (Flex) */
+  .setup-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+  }
+
+  input[type="number"], input[type="text"] {
+    background: rgba(0, 0, 0, 0.5);
+    color: #00e5ff;
+    border: 2px solid rgba(0, 229, 255, 0.3);
+    padding: 12px 16px;
+    border-radius: 12px;
+    outline: none;
+    font-size: 1.1rem;
+    text-align: center;
+    font-family: 'Orbit', sans-serif;
+    transition: all 0.3s;
+  }
+
+  input[type="number"]:focus, input[type="text"]:focus {
+    border-color: #00e5ff;
+    box-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
+  }
+
+  /* 사이버펑크 스타일 버튼 */
+  button {
+    background: transparent;
+    color: #fff;
+    border: 2px solid #e100ff;
+    padding: 12px 24px;
+    font-size: 1.1rem;
+    font-family: 'Orbit', sans-serif;
+    border-radius: 12px;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-weight: bold;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(225, 0, 255, 0.3);
+  }
+
+  button:hover {
+    background: #e100ff;
+    color: #000;
+    box-shadow: 0 0 20px #e100ff, 0 0 40px #e100ff;
+    transform: scale(1.05);
+  }
+
+  /* 동적 생성 참가자 카드 구역 */
+  #players-config {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+  }
+
+  .player-card {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(0, 229, 255, 0.2);
+    border-radius: 16px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 140px;
+    position: relative;
+  }
+
+  .player-card::before {
+    content: attr(data-index);
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    background: #00e5ff;
+    color: #000;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: bold;
+    box-shadow: 0 0 10px #00e5ff;
+  }
+
+  .player-card input {
+    width: 100%;
+    padding: 8px;
+    font-size: 0.9rem;
+  }
+
+  /* 게임 보드 */
+  #game-board {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 10px;
+    position: relative;
+  }
+
+  /* 참가자 스타트 버튼 영역 */
+  .start-buttons {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+    margin-bottom: -10px;
+    z-index: 2;
+  }
+
+  .start-btn {
+    background: rgba(0,0,0,0.8);
+    border: 2px solid #00ffcc;
+    color: #00ffcc;
+    padding: 10px 15px;
+    min-width: 80px;
+    font-size: 1rem;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 255, 204, 0.4);
+  }
+  .start-btn:hover {
+    background: #00ffcc;
+    color: #000;
+    box-shadow: 0 0 20px #00ffcc;
+  }
+
+  /* 캔버스 (사다리) */
+  canvas {
+    background: transparent;
+    z-index: 1;
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.2));
+  }
+
+  /* 결과 라벨 영역 */
+  .result-labels {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+    margin-top: -10px;
+    z-index: 2;
+  }
+
+  .result-label {
+    text-align: center;
+    background: rgba(0,0,0,0.8);
+    border: 2px solid #ff00de;
+    color: #ff00de;
+    padding: 10px;
+    min-width: 80px;
+    border-radius: 8px;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(255, 0, 222, 0.4);
+    word-break: keep-all;
+  }
+
+  /* 모달창 (결과창) */
+  #result-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: rgba(10, 5, 20, 0.95);
+    border: 3px solid #00e5ff;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 0 50px rgba(0, 229, 255, 0.6);
+    text-align: center;
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  
+  #result-modal.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  #result-modal h2 {
+    color: #fff;
+    font-size: 2rem;
+    margin-bottom: 20px;
+  }
+
+  #result-modal .highlight {
+    color: #e100ff;
+    font-size: 2.5rem;
+    text-shadow: 0 0 15px #e100ff;
+  }
+</style>
+</head>
+<body>
+
+<h1>NEON LADDER</h1>
+
+<div class="container">
+  
+  <!-- 1단계: 인원수 설정 -->
+  <div class="setup-panel" id="step1">
+    <label style="font-size:1.2rem;">참가 인원 (2~8):</label>
+    <input type="number" id="num-players" min="2" max="8" value="4">
+    <button onclick="setupPlayers()">세팅하기</button>
+  </div>
+
+  <!-- 2단계: 플레이어 & 결과 입력 -->
+  <div id="step2" style="display:none; flex-direction:column; gap: 20px;">
+    <h3>참가자 이름과 결과를 입력해주세요</h3>
+    <div id="players-config"></div>
+    <div style="text-align: center;">
+      <button onclick="generateLadder()" style="border-color: #00ffcc; box-shadow: 0 0 10px rgba(0,255,204,0.3);">
+        🚀 사다리 생성완료
+      </button>
+    </div>
+  </div>
+
+  <!-- 3단계: 게임 보드 -->
+  <div id="game-board">
+    <div class="start-buttons" id="start-buttons-container"></div>
+    <!-- 캔버스 사이즈는 JS에서 인원수에 맞게 동적 조절 -->
+    <canvas id="ladderCanvas" height="500"></canvas>
+    <div class="result-labels" id="result-labels-container"></div>
+  </div>
+
+</div>
+
+<!-- 결과 모달창 -->
+<div id="result-modal">
+  <h2 id="modal-name">플레이어</h2>
+  <p style="font-size: 1.2rem;">결과는...</p>
+  <div class="highlight" id="modal-result">당첨!</div>
+  <br>
+  <button onclick="closeModal()" style="margin-top:20px;">확인</button>
+</div>
+
+<script>
+  let numPlayers = 0;
+  let ladder = []; 
+  const numRows = 10; 
+  let isAnimating = false; // 애니메이션 중복 방지
+
+  // 1. 인원 설정 후 입력창 동적 생성
+  function setupPlayers() {
+    const inputNum = parseInt(document.getElementById('num-players').value);
+    if (inputNum < 2 || inputNum > 8) {
+      alert("인원수는 2명에서 8명 사이로 입력해주세요.");
+      return;
+    }
+    
+    numPlayers = inputNum;
+    const configContainer = document.getElementById('players-config');
+    configContainer.innerHTML = '';
+
+    // 인원수만큼 세팅 카드 생성
+    for (let i = 0; i < numPlayers; i++) {
+      configContainer.innerHTML += `
+        <div class="player-card" data-index="${i + 1}">
+          <input type="text" id="name-${i}" placeholder="이름" value="P${i + 1}">
+          <input type="text" id="result-${i}" placeholder="결과" value="${i === 0 ? '🎉당첨' : '💣꽝'}">
+        </div>
+      `;
+    }
+    
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'flex';
+    document.getElementById('players-config').style.display = 'flex';
+  }
+
+  // 2. 사다리 데이터 생성 및 캔버스 초기화
+  function generateLadder() {
+    const startBtnsContainer = document.getElementById('start-buttons-container');
+    const resultLabelsContainer = document.getElementById('result-labels-container');
+    startBtnsContainer.innerHTML = '';
+    resultLabelsContainer.innerHTML = '';
+
+    // 상하단 버튼 및 결과 배치
+    for (let i = 0; i < numPlayers; i++) {
+      const name = document.getElementById(`name-${i}`).value;
+      const result = document.getElementById(`result-${i}`).value;
+      startBtnsContainer.innerHTML += `<button class="start-btn" onclick="playLadder(${i})">${name}</button>`;
+      resultLabelsContainer.innerHTML += `<div class="result-label">${result}</div>`;
+    }
+
+    // 캔버스 너비 동적 설정
+    const canvas = document.getElementById('ladderCanvas');
+    canvas.width = Math.min(800, numPlayers * 110); // 인원수에 따라 유동적
+
+    // 사다리 논리 배열 생성
+    ladder = [];
+    for (let r = 0; r < numRows; r++) {
+      ladder[r] = [];
+      for (let c = 0; c < numPlayers - 1; c++) {
+        ladder[r][c] = false;
+      }
+      for (let c = 0; c < numPlayers - 1; c++) {
+        if (c > 0 && ladder[r][c - 1]) continue; 
+        if (Math.random() < 0.45) { // 45% 확률로 가로줄 생성
+          ladder[r][c] = true;
+        }
+      }
+    }
+
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('game-board').style.display = 'flex';
+    
+    drawBaseLadder();
+  }
+
+  // 3. 기본 사다리 그리기
+  function drawBaseLadder() {
+    const canvas = document.getElementById('ladderCanvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    
+    ctx.clearRect(0, 0, width, height);
+    
+    const colSpacing = width / numPlayers;
+    const offsetX = colSpacing / 2;
+    const rowSpacing = height / (numRows + 1);
+
+    // 선에 네온 발광 효과 적용
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = "rgba(0, 229, 255, 0.4)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // 세로줄 그리기
+    for (let c = 0; c < numPlayers; c++) {
+      let x = offsetX + c * colSpacing;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+
+    // 가로줄 그리기
+    for (let r = 0; r < numRows; r++) {
+      for (let c = 0; c < numPlayers - 1; c++) {
+        if (ladder[r][c]) {
+          let x1 = offsetX + c * colSpacing;
+          let x2 = offsetX + (c + 1) * colSpacing;
+          let y = rowSpacing * (r + 1);
+          ctx.beginPath();
+          ctx.moveTo(x1, y);
+          ctx.lineTo(x2, y);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  // 4. 경로 계산 및 애니메이션 그리기
+  function playLadder(startIndex) {
+    if(isAnimating) return; // 실행 중 중복 클릭 방지
+    isAnimating = true;
+
+    drawBaseLadder(); // 이전 그려진 선 지우기 위해 초기화
+
+    const canvas = document.getElementById('ladderCanvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    
+    const colSpacing = width / numPlayers;
+    const offsetX = colSpacing / 2;
+    const rowSpacing = height / (numRows + 1);
+
+    // 지나갈 경로(Point 좌표들) 미리 계산
+    let points = [];
+    let currentCol = startIndex;
+    points.push({ x: offsetX + currentCol * colSpacing, y: 0 }); // 시작점
+
+    for (let r = 0; r < numRows; r++) {
+      let y = rowSpacing * (r + 1);
+      // 세로로 내려가기
+      points.push({ x: offsetX + currentCol * colSpacing, y: y });
+
+      // 오른쪽 이동
+      if (currentCol < numPlayers - 1 && ladder[r][currentCol]) {
+        currentCol++;
+        points.push({ x: offsetX + currentCol * colSpacing, y: y });
+      }
+      // 왼쪽 이동
+      else if (currentCol > 0 && ladder[r][currentCol - 1]) {
+        currentCol--;
+        points.push({ x: offsetX + currentCol * colSpacing, y: y });
+      }
+    }
+    // 마지막 바닥점
+    points.push({ x: offsetX + currentCol * colSpacing, y: height });
+
+    // 선 그리기 애니메이션 변수
+    let currentPointIndex = 0;
+    let progress = 0;
+    const speed = 0.15; // 선 그려지는 속도
+
+    // 화려한 형광 핑크 효과 세팅
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#e100ff";
+    ctx.strokeStyle = "#e100ff";
+    ctx.lineWidth = 6;
+
+    // requestAnimationFrame을 활용한 애니메이션 루프
+    function drawLineFrame() {
+      if (currentPointIndex >= points.length - 1) {
+        // 애니메이션 종료 시 결과 모달창 띄우기
+        isAnimating = false;
+        showResultModal(startIndex, currentCol);
+        return;
+      }
+
+      let p1 = points[currentPointIndex];
+      let p2 = points[currentPointIndex + 1];
+
+      // 선형 보간(Linear Interpolation)으로 현재 위치 계산
+      let currentX = p1.x + (p2.x - p1.x) * progress;
+      let currentY = p1.y + (p2.y - p1.y) * progress;
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(currentX, currentY);
+      ctx.stroke();
+
+      progress += speed;
+      if (progress >= 1) {
+        // 목표점에 도달하면 인덱스 증가시키고 기준점을 업데이트
+        progress = 0;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        currentPointIndex++;
+      }
+
+      requestAnimationFrame(drawLineFrame);
+    }
+
+    drawLineFrame();
+  }
+
+  // 5. 모달창 제어
+  function showResultModal(startIndex, endIndex) {
+    const name = document.getElementById(`name-${startIndex}`).value;
+    const result = document.getElementById(`result-${endIndex}`).value;
+    
+    document.getElementById('modal-name').innerText = `${name} 님의`;
+    document.getElementById('modal-result').innerText = result;
+    
+    document.getElementById('result-modal').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('result-modal').classList.remove('show');
+  }
+</script>
+
+</body>
+</html>
